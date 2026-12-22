@@ -32,6 +32,8 @@ services:
       - --log=true
       - --log.filePath=/logs/traefik.log
       - --log.level=INFO # (Default: error) DEBUG, INFO, WARN, ERROR, FATAL, PANIC
+      - --log.maxSize=50 # MB; rotated archives are gzipped
+      - --log.maxBackups=3
       - --accessLog=true
       - --accessLog.filePath=/logs/access.log
       - --accessLog.bufferingSize=100 # Configuring a buffer of 100 lines
@@ -96,3 +98,10 @@ services:
       - "homepage.description=Reverse Proxy"
       - "homepage.widget.type=traefik"
       - "homepage.widget.url=http://traefik:8080"
+      ### Ofelia
+      # Traefik does not rotate its access log: move it aside, signal Traefik (USR1) to reopen it,
+      # gzip the old file and keep 8 weeks of archives.
+      - "ofelia.enabled=true"
+      - "ofelia.job-exec.traefik-accesslog-rotate.schedule=@weekly"
+      - "ofelia.job-exec.traefik-accesslog-rotate.no-overlap=true"
+      - "ofelia.job-exec.traefik-accesslog-rotate.command=sh -c 'cd /logs && if [ -s access.log ]; then f=access-$$(date +%F).log && mv access.log $$f && kill -USR1 1 && gzip $$f; fi; find /logs -name \"access-*.log.gz\" -mtime +56 -delete'"
