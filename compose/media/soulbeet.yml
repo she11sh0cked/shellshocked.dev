@@ -36,6 +36,7 @@ services:
       BEETS_CONFIG_OVERLAY: /data/beets-overlay.yaml
       BEETS_ALBUM_MODE: auto
       SONIC: "true"
+      SOULBEET_SONIC_WORKERS: "2"
       # MCP server for AI assistants at https://soulbeet.$DOMAINNAME/mcp (OAuth 2.1)
       MCP: "on"
     healthcheck:
