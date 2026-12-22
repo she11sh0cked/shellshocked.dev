@@ -26,6 +26,8 @@ services:
       SLSKD_DOWNLOADS_DIR: /downloads
       SLSKD_INCOMPLETE_DIR: /incomplete
       SLSKD_SHARED_DIR: /music
+      # Rescan shares every 6 hours (minutes) so music imported by Soulbeet gets shared
+      SLSKD_SHARE_CACHE_RETENTION: "360"
       # Forwarded AirVPN port, also opened in Gluetun's FIREWALL_VPN_INPUT_PORTS
       SLSKD_SLSK_LISTEN_PORT: $SOULSEEK_PORT
       # Primary API key (Administrator role) used by Soulbeet
