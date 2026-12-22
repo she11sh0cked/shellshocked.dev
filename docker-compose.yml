@@ -46,19 +46,11 @@ secrets:
     file: $DOCKERDIR/secrets/nextcloud_key
   nextcloud_db_password:
     file: $DOCKERDIR/secrets/nextcloud_db_password
-  navidrome_user:
-    file: $DOCKERDIR/secrets/navidrome_user
-  navidrome_token:
-    file: $DOCKERDIR/secrets/navidrome_token
-  navidrome_salt:
-    file: $DOCKERDIR/secrets/navidrome_salt
   ### ARR
   sonarr_key:
     file: $DOCKERDIR/secrets/sonarr_key
   radarr_key:
     file: $DOCKERDIR/secrets/radarr_key
-  lidarr_key:
-    file: $DOCKERDIR/secrets/lidarr_key
   bazarr_key:
     file: $DOCKERDIR/secrets/bazarr_key
   prowlarr_key:
@@ -97,27 +89,19 @@ include:
   - compose/media/jellyfin.yml
   - compose/media/dispatcharr.yml
   - compose/media/nextcloud.yml
-  - compose/media/navidrome.yml
   ### ARR
   - compose/arr/sonarr.yml
   - compose/arr/radarr.yml
-  - compose/arr/lidarr.yml
   - compose/arr/prowlarr.yml
   - compose/arr/bazarr.yml
   ### DOWNLOADERS
   - compose/downloaders/qbittorrent.yml
-  - compose/downloaders/slskd.yml
   ### TOOLS
   - compose/tools/jellyseerr.yml
   - compose/tools/neko.yml
   - compose/tools/notifiarr.yml
   - compose/tools/wizarr.yml
   - compose/tools/unpackerr.yml
-  - compose/tools/llama-cpp.yml
-  - compose/tools/audiomuse-ai.yml
-  - compose/tools/beets.yml
-  - compose/tools/essentia.yml
-  - compose/tools/aurral.yml
   ### MAINTENANCE
   - compose/maintenance/deunhealth.yml
   - compose/maintenance/docker-gc.yml
