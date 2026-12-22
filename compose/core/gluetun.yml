@@ -27,7 +27,8 @@ services:
       WIREGUARD_PRIVATE_KEY_FILE: /run/secrets/wireguard_private_key
       WIREGUARD_ADDRESSES: $WIREGUARD_ADDRESSES
       SERVER_REGIONS: $SERVER_REGIONS
-      FIREWALL_VPN_INPUT_PORTS: $TORRENTING_PORT
+      # Forwarded AirVPN ports: qBittorrent, Soulseek (slskd)
+      FIREWALL_VPN_INPUT_PORTS: $TORRENTING_PORT,$SOULSEEK_PORT
     secrets:
       - wireguard_preshared_key
       - wireguard_private_key
@@ -42,6 +43,12 @@ services:
       # HTTP Services
       - "traefik.http.routers.gluetun-qbittorrent-rtr.service=gluetun-svc"
       - "traefik.http.services.gluetun-svc.loadbalancer.server.port=8080"
+      # slskd (network_mode: service:gluetun)
+      - "traefik.http.routers.gluetun-slskd-rtr.entrypoints=websecure"
+      - "traefik.http.routers.gluetun-slskd-rtr.rule=Host(`slskd.$DOMAINNAME`)"
+      - "traefik.http.routers.gluetun-slskd-rtr.middlewares=chain-oauth@file"
+      - "traefik.http.routers.gluetun-slskd-rtr.service=gluetun-slskd-svc"
+      - "traefik.http.services.gluetun-slskd-svc.loadbalancer.server.port=5030"
       ### Homepage
       - "homepage.group=Core"
       - "homepage.name=Gluetun"

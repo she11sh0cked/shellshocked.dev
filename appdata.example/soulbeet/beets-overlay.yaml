@@ -1,0 +1,23 @@
+# Merged on top of the beets config shipped in the Soulbeet image
+# (BEETS_CONFIG_OVERLAY). Only list settings that differ from it.
+# See https://github.com/terry90/soulbeet/blob/master/docs/beets.md
+
+import:
+  # Tracks of an album already in the library are re-matched together with
+  # the library's copy, so a split download ends up in one album folder.
+  duplicate_action: merge
+
+match:
+  # Tie-breakers among equally good matches: worldwide digital releases first,
+  # then US editions, digital/CD over other media, originals over reissues.
+  preferred:
+    countries: [XW, US]
+    media: [Digital Media, CD]
+    original_year: yes
+
+embedart:
+  # Embedded covers are scaled down; the album folder's cover.jpg keeps full size.
+  maxwidth: 1000
+
+lyrics:
+  synced: yes

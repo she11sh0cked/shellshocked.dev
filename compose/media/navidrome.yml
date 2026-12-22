@@ -1,0 +1,48 @@
+services:
+  # Navidrome - Music server and Subsonic API (Soulbeet plays through it)
+  navidrome:
+    image: deluan/navidrome:latest
+    container_name: navidrome
+    user: "$PUID:$PGID"
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+    profiles: ["apps", "media", "all"]
+    networks:
+      - reverse_proxy
+    volumes:
+      - $DOCKERDIR/appdata/navidrome:/data
+      # Soulbeet owns the library and creates one Navidrome library per user (/music/<user>).
+      - $DOCKERDIR/data/media/music:/music:ro
+    environment:
+      TZ: $TZ
+      # Library 1 stays on an empty folder so it never overlaps the per-user libraries.
+      ND_MUSICFOLDER: "/music/_default"
+      ND_AGENTS: "lastfm,deezer"
+      ND_ENABLESHARING: "true"
+      ND_LASTFM_APIKEY: $NAVIDROME_LASTFM_APIKEY
+      ND_LASTFM_SECRET: $NAVIDROME_LASTFM_SECRET
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider --proxy off http://127.0.0.1:4533/ping || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+    labels:
+      - "deunhealth.restart.on.unhealthy=true"
+      ### Traefik
+      - "traefik.enable=true"
+      # HTTP Routers
+      - "traefik.http.routers.navidrome-rtr.entrypoints=websecure"
+      - "traefik.http.routers.navidrome-rtr.rule=Host(`navidrome.$DOMAINNAME`)"
+      # Middlewares (no OAuth: Subsonic apps authenticate against Navidrome itself)
+      - "traefik.http.routers.navidrome-rtr.middlewares=chain-no-auth@file"
+      # HTTP Services
+      - "traefik.http.routers.navidrome-rtr.service=navidrome-svc"
+      - "traefik.http.services.navidrome-svc.loadbalancer.server.port=4533"
+      ### Homepage
+      - "homepage.group=Media"
+      - "homepage.name=Navidrome"
+      - "homepage.icon=navidrome.png"
+      - "homepage.href=https://navidrome.$DOMAINNAME"
+      - "homepage.description=Music server"

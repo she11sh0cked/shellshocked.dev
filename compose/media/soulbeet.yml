@@ -1,0 +1,66 @@
+services:
+  # Soulbeet - Music player, downloader (slskd), tagger (built-in beets) and discovery
+  # https://github.com/terry90/soulbeet
+  soulbeet:
+    image: docker.io/docccccc/soulbeet:latest-full
+    container_name: soulbeet
+    user: "$PUID:$PGID"
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+    profiles: ["apps", "media", "all"]
+    depends_on:
+      - navidrome
+      - slskd
+    networks:
+      - reverse_proxy
+    volumes:
+      # Local disk (SQLite): soulbeet.db, secret.key, per-folder beets libraries, beets overlay
+      - $DOCKERDIR/appdata/soulbeet:/data
+      # Same host folder as slskd's /downloads
+      - $DOCKERDIR/data/downloads/soulseek/complete:/downloads
+      # Same host folder as Navidrome's /music
+      - $DOCKERDIR/data/media/music:/music
+    environment:
+      TZ: $TZ
+      DATABASE_URL: sqlite:/data/soulbeet.db
+      DOWNLOAD_PATH: /downloads
+      PUBLIC_URL: https://soulbeet.$DOMAINNAME
+      NAVIDROME_URL: http://navidrome:4533
+      NAVIDROME_MUSIC_PATH: /music
+      # slskd shares Gluetun's network namespace. Both values only seed the first start;
+      # later changes go through Settings > Connections.
+      SLSKD_URL: http://gluetun:5030
+      SLSKD_API_KEY: $SLSKD_API_KEY
+      # Merged on top of the image's beets config (keeps the :full plugins across upgrades)
+      BEETS_CONFIG_OVERLAY: /data/beets-overlay.yaml
+      BEETS_ALBUM_MODE: auto
+      SONIC: "true"
+      # MCP server for AI assistants at https://soulbeet.$DOMAINNAME/mcp (OAuth 2.1)
+      MCP: "on"
+    healthcheck:
+      test: ["CMD", "/usr/bin/python3", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:9765/healthz', timeout=5)"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 1m
+    labels:
+      - "deunhealth.restart.on.unhealthy=true"
+      ### Traefik
+      - "traefik.enable=true"
+      # HTTP Routers
+      - "traefik.http.routers.soulbeet-rtr.entrypoints=websecure"
+      - "traefik.http.routers.soulbeet-rtr.rule=Host(`soulbeet.$DOMAINNAME`)"
+      # Middlewares (no OAuth: Soulbeet has its own login, and its apps, WebSockets and MCP clients can't follow the OAuth redirect)
+      - "traefik.http.routers.soulbeet-rtr.middlewares=chain-no-auth@file,soulbeet-no-forwarded"
+      # Traefik passes a client's own Forwarded header on; drop it (see Soulbeet docs/mcp.md)
+      - "traefik.http.middlewares.soulbeet-no-forwarded.headers.customrequestheaders.Forwarded="
+      # HTTP Services
+      - "traefik.http.routers.soulbeet-rtr.service=soulbeet-svc"
+      - "traefik.http.services.soulbeet-svc.loadbalancer.server.port=9765"
+      ### Homepage
+      - "homepage.group=Media"
+      - "homepage.name=Soulbeet"
+      - "homepage.icon=sh-soulbeet.png"
+      - "homepage.href=https://soulbeet.$DOMAINNAME"
+      - "homepage.description=Music player, downloader and tagger"

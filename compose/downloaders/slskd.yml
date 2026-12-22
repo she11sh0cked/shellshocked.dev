@@ -1,0 +1,47 @@
+services:
+  # slskd - Soulseek client, routed through Gluetun (AirVPN)
+  # Web UI and API are reached at gluetun:5030; Traefik labels live on gluetun.
+  slskd:
+    image: slskd/slskd:latest
+    container_name: slskd
+    user: "$PUID:$PGID"
+    security_opt:
+      - no-new-privileges:true
+    depends_on:
+      gluetun:
+        condition: service_healthy
+    restart: unless-stopped
+    profiles: ["apps", "downloaders", "all"]
+    network_mode: "service:gluetun"
+    volumes:
+      - $DOCKERDIR/appdata/slskd:/app
+      # Same host folder as Soulbeet's /downloads
+      - $DOCKERDIR/data/downloads/soulseek/complete:/downloads
+      - $DOCKERDIR/data/downloads/soulseek/incomplete:/incomplete
+      # Shared on Soulseek, read-only
+      - $DOCKERDIR/data/media/music:/music:ro
+    environment:
+      TZ: $TZ
+      SLSKD_REMOTE_CONFIGURATION: "true"
+      SLSKD_DOWNLOADS_DIR: /downloads
+      SLSKD_INCOMPLETE_DIR: /incomplete
+      SLSKD_SHARED_DIR: /music
+      # Forwarded AirVPN port, also opened in Gluetun's FIREWALL_VPN_INPUT_PORTS
+      SLSKD_SLSK_LISTEN_PORT: $SOULSEEK_PORT
+      # Primary API key (Administrator role) used by Soulbeet
+      SLSKD_API_KEY: $SLSKD_API_KEY
+      SLSKD_UMASK: "022"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:5030/health || exit 1"]
+      interval: 1m
+      timeout: 10s
+      retries: 3
+      start_period: 1m
+    labels:
+      - "deunhealth.restart.on.unhealthy=true"
+      ### Homepage
+      - "homepage.group=Downloaders"
+      - "homepage.name=slskd"
+      - "homepage.icon=slskd.png"
+      - "homepage.href=https://slskd.$DOMAINNAME"
+      - "homepage.description=Soulseek client"
