@@ -20,4 +20,6 @@ embedart:
   maxwidth: 1000
 
 lyrics:
+  # LRCLIB only: beets' Genius scraper picks up page clutter instead of lyrics.
+  sources: [lrclib]
   synced: yes
